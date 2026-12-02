@@ -1,4 +1,4 @@
-#include "bootloader_app.h"
+#include "firmware.h"
 
 #include <stdint.h>
 

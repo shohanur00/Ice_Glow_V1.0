@@ -37,15 +37,8 @@ add_executable(${PROJECT_NAME}
   # Services/logger/backends/uart/logger_uart.c
   Libraries/containers/ringbuffer/ring_buffer.c
   Libraries/crc/crc.c
-  Bootloader/core/bootloader.c
-  Bootloader/protocol/bl_protocol.c
-  Bootloader/transport/bl_transport.c
-  Bootloader/transport/uart/bootloader_uart.c
-  Bootloader/flash/bl_flash.c
-  Bootloader/bootloader_app.c
-  Bootloader/metadata/bl_metadata.c
-  Bootloader/jump/bl_jump.c
   Firmware/firmware.c
+  Firmware/firmware.h
 
  )
 

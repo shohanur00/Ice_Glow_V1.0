@@ -33,35 +33,13 @@ static const GPIO_InitEntry_t gpio_init_table[] =
         .config = {
             .mode               = GPIO_MODE_OUTPUT,
             .pull               = GPIO_PULL_NONE,
-            .speed              = GPIO_SPEED_LOW,
+            .speed              = GPIO_SPEED_HIGH,
             .output_type        = GPIO_OUTPUT_PUSH_PULL,
             .alternate_function = 0U,
             .initial_state      = GPIO_LOW,
         },
     },
-    {
-        .name   = BOOTLOADER_UART_RX,
-        .config = {
-            .mode               = GPIO_MODE_ALTERNATE,
-            .pull               = GPIO_PULL_UP,
-            .speed              = GPIO_SPEED_HIGH,
-            .output_type        = GPIO_OUTPUT_PUSH_PULL,
-            .alternate_function = 0U, /* AF0 for USART1_RX */
-            .initial_state      = GPIO_LOW,
-        },
-    },
 
-    {
-        .name   = BOOTLOADER_UART_TX,
-        .config = {
-            .mode               = GPIO_MODE_ALTERNATE,
-            .pull               = GPIO_PULL_UP,
-            .speed              = GPIO_SPEED_HIGH,
-            .output_type        = GPIO_OUTPUT_PUSH_PULL,
-            .alternate_function = 0U, /* AF0 for USART1_TX */
-            .initial_state      = GPIO_LOW,
-        },
-    },
 
     /* GPIO_MOTOR_*, GPIO_ADC_PHASE_* rows added once their
        electrical config (AF/speed for TIM+ADC pins) is fixed. */
@@ -71,8 +49,6 @@ static const GPIO_InitEntry_t gpio_init_table[] =
 static const GPIO_HAL_Pin_t gpio_map[GPIO_COUNT] =
 {
         [GPIO_LED] = { .port = LED_PORT, .pin = LED_PIN },      //LED_PORT and LED_PIN are defined in board.h
-        [BOOTLOADER_UART_RX] = { .port = BOOTLOADER_UART_RX_PORT, .pin = BOOTLOADER_UART_RX_PIN },
-        [BOOTLOADER_UART_TX] = { .port = BOOTLOADER_UART_TX_PORT, .pin = BOOTLOADER_UART_TX_PIN },
 
 };
 
