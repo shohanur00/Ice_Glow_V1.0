@@ -39,6 +39,7 @@ add_executable(${PROJECT_NAME}
   Libraries/crc/crc.c
   Firmware/firmware.c
   Firmware/firmware.h
+  Drivers/ws2812/ws2812.c
 
  )
 
