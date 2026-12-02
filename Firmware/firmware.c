@@ -69,9 +69,9 @@ void Firmware_Loop(void)
     // WS2812_SetPixel(6, 255, 0, 0);   /* r, g, b */
     // WS2812_SetPixel(7, 0, 255, 0);   /* r, g, b */
     // WS2812_SetPixel(8, 0, 0, 255);   /* r, g, b */
-    // WS2812_Clear();
+    WS2812_Clear();
 // WS2812_Show();
-    WS2812_Fill(255, 255, 255);
+    // WS2812_Fill(255, 255, 255);
     WS2812_Show();
     // WS2812_Show();
     for (volatile uint32_t d = 0U; d < 200000U; d++)
