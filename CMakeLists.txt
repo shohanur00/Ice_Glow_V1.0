@@ -40,6 +40,7 @@ add_executable(${PROJECT_NAME}
   Firmware/firmware.c
   Firmware/firmware.h
   Drivers/ws2812/ws2812.c
+  Drivers/button/button.c
 
  )
 
@@ -128,16 +129,15 @@ target_link_options(${PROJECT_NAME} PRIVATE
 
 # Add additional linker search directories
 target_link_directories(${PROJECT_NAME} PRIVATE
-  # Add additional linker search directories here
+  # User defined linker search directories
 )
 
 # Add additional linker libraries
 target_link_libraries(${PROJECT_NAME} PRIVATE
-  # Add additional linker libraries here
+  # User defined linker libraries
 )
 
  
-
 # =============================================================================
 # Linker Script Configuration
 #
