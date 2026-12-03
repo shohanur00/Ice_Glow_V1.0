@@ -1,5 +1,5 @@
 #include "button.h"
-#include "gpio/gpio.h"
+#include "button_hal.h"
 
 #define BUTTON_COUNTER_MAX (0xFFFFU)
 
@@ -26,17 +26,20 @@ typedef struct
 
 static BUTTON_Control_t Button;
 
-/* GPIO_BUTTON is active-low and configured with an internal pull-up. */
+/* Hardware polarity and GPIO access are isolated in the HAL. */
 static uint8_t BUTTON_ReadRawState(void)
 {
-    return (GPIO_Read(GPIO_BUTTON) == GPIO_LOW)
+    return (BUTTON_HAL_Read() == BUTTON_HAL_PRESSED)
            ? BUTTON_STATE_PRESSED
            : BUTTON_STATE_RELEASED;
 }
 
 void BUTTON_Init(void)
 {
-    uint8_t initial_state = BUTTON_ReadRawState();
+    uint8_t initial_state;
+
+    BUTTON_HAL_Init();
+    initial_state = BUTTON_ReadRawState();
 
     Button.initialized         = 1U;
     Button.stable_state        = initial_state;
@@ -58,6 +61,7 @@ void BUTTON_Init(void)
 
 void BUTTON_Deinit(void)
 {
+    BUTTON_HAL_Deinit();
     Button.initialized = 0U;
     Button.stable_state = BUTTON_STATE_RELEASED;
     Button.candidate_state = BUTTON_STATE_RELEASED;
