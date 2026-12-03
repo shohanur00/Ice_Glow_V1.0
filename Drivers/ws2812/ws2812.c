@@ -2,6 +2,7 @@
 
 /* Pixel buffer, stored in wire order: G, R, B */
 static uint8_t s_buf[WS2812_PIXEL_COUNT * 3U];
+static uint8_t s_brightness = 255U;
 
 #define WS_SET()    (WS2812_PORT->BSRR = (1UL << WS2812_PIN))
 #define WS_CLR()    (WS2812_PORT->BSRR = (1UL << (WS2812_PIN + 16U)))
@@ -29,6 +30,16 @@ static void ws_send_byte(uint8_t v)
         }
         v <<= 1;
     }
+}
+
+void WS2812_SetBrightness(uint8_t brightness)
+{
+    s_brightness = brightness;
+}
+
+uint8_t WS2812_GetBrightness(void)
+{
+    return s_brightness;
 }
 
 void WS2812_Init(void)
@@ -77,7 +88,8 @@ void WS2812_Show(void)
 
     for (uint32_t i = 0U; i < (WS2812_PIXEL_COUNT * 3U); i++)
     {
-        ws_send_byte(s_buf[i]);
+        uint8_t value = (uint8_t)(((uint16_t)s_buf[i] * s_brightness) / 255U);
+        ws_send_byte(value);
     }
     WS_CLR();
 
