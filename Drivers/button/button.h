@@ -26,7 +26,7 @@
 #endif
 
 #ifndef BUTTON_LONG_PRESS_TIME
-#define BUTTON_LONG_PRESS_TIME        (1800U)
+#define BUTTON_LONG_PRESS_TIME        (3000U)
 #endif
 
 typedef enum
