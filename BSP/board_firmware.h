@@ -54,5 +54,8 @@
 #define LED_PORT                            GPIOA
 #define LED_PIN                             0U
 
+#define BUTTON_PORT                         GPIOA
+#define BUTTON_PIN                          2U
+
 
 #endif /* BOARD_FIRMWARE_H */

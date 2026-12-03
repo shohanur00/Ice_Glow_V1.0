@@ -39,6 +39,7 @@ static const GPIO_InitEntry_t gpio_init_table[] =
             .initial_state      = GPIO_LOW,
         },
     },
+    
 
 
     /* GPIO_MOTOR_*, GPIO_ADC_PHASE_* rows added once their
