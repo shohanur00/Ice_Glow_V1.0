@@ -9,6 +9,7 @@ typedef struct
     uint8_t  stable_state;
     uint8_t  candidate_state;
     uint8_t  long_press_fired;
+    uint8_t  press_timing_armed;
     uint8_t  short_press_event;
     uint8_t  long_press_event;
     uint8_t  long_press_reg;
@@ -41,6 +42,7 @@ void BUTTON_Init(void)
     Button.stable_state        = initial_state;
     Button.candidate_state     = initial_state;
     Button.long_press_fired    = 0U;
+    Button.press_timing_armed  = 0U;
     Button.short_press_event   = 0U;
     Button.long_press_event    = 0U;
     Button.long_press_reg      = 0U;
@@ -52,10 +54,6 @@ void BUTTON_Init(void)
     Button.long_press_counter  = 0U;
     Button.mainloop_time       = 0U;
 
-    if (initial_state == BUTTON_STATE_PRESSED)
-    {
-        Button.press_started_at = 0U;
-    }
 }
 
 void BUTTON_Deinit(void)
@@ -100,6 +98,7 @@ void BUTTON_Scan(uint32_t ref_time)
             {
                 Button.trigger_method = BUTTON_TRIGGER_JUST_PRESSED;
                 Button.press_started_at = ref_time;
+                Button.press_timing_armed = 1U;
                 Button.press_duration = 0U;
                 Button.long_press_fired = 0U;
                 Button.long_press_reg = 0U;
@@ -111,6 +110,7 @@ void BUTTON_Scan(uint32_t ref_time)
                 Button.trigger_method = BUTTON_TRIGGER_RELEASED;
                 Button.press_duration = ref_time - Button.press_started_at;
                 Button.long_press_reg = 0U;
+                Button.press_timing_armed = 0U;
 
                 if ((Button.long_press_fired == 0U) &&
                     (Button.press_duration >= BUTTON_SHORT_PRESS_TIME_MIN) &&
@@ -143,6 +143,13 @@ void BUTTON_Scan(uint32_t ref_time)
 
     if (Button.stable_state == BUTTON_STATE_PRESSED)
     {
+        /* If the input was already held at init, start timing on first scan. */
+        if (Button.press_timing_armed == 0U)
+        {
+            Button.press_started_at = ref_time;
+            Button.press_timing_armed = 1U;
+        }
+
         Button.press_duration = ref_time - Button.press_started_at;
 
         if ((Button.press_duration >= BUTTON_LONG_PRESS_TIME) &&
