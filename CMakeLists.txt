@@ -41,6 +41,7 @@ add_executable(${PROJECT_NAME}
   Firmware/firmware.h
   Drivers/ws2812/ws2812.c
   Drivers/button/button.c
+  Drivers/button/button_hal.c
 
  )
 
