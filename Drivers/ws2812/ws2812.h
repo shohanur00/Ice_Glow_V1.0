@@ -57,6 +57,8 @@
  * ========================================================================== */
 
 void WS2812_Init(void);
+void WS2812_SetBrightness(uint8_t brightness);
+uint8_t WS2812_GetBrightness(void);
 void WS2812_SetPixel(uint32_t index, uint8_t r, uint8_t g, uint8_t b);
 void WS2812_Fill(uint8_t r, uint8_t g, uint8_t b);
 void WS2812_Clear(void);
