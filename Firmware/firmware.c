@@ -289,8 +289,8 @@ void Firmware_Loop(void)
     now = TimeCore_GetTick();
     BUTTON_ProcessAll(now);
 
-    /* Mode: short press changes color/mode; 3-second press toggles LED. */
-    if (BUTTON_Check(BUTTON_MODE, BUTTON_EVENT_LONG_PRESS) != 0U)
+    /* Mode: toggle LED immediately when the 3-second hold threshold is reached. */
+    if (BUTTON_Check(BUTTON_MODE, BUTTON_EVENT_LONG_PRESS_HOLD) != 0U)
     {
         if (led_is_on == 0U)
         {
@@ -308,6 +308,9 @@ void Firmware_Loop(void)
             LED_NextMode(now);
         }
     }
+
+    /* Consume the release-classified long event; hold action already happened. */
+    (void)BUTTON_Check(BUTTON_MODE, BUTTON_EVENT_LONG_PRESS);
 
     /* Intensity: each short press reduces brightness by 10%; 10% wraps to 100%. */
     if (BUTTON_Check(BUTTON_INTENSITY, BUTTON_EVENT_SHORT_PRESS) != 0U)
