@@ -1,6 +1,8 @@
 #include "button.h"
 #include "button_hal.h"
 
+#include <stddef.h>
+
 #define BUTTON_COUNTER_MAX (0xFFFFU)
 
 typedef struct
@@ -336,8 +338,10 @@ void BUTTON_Process(BUTTON_Handle_t *handle, uint32_t ref_time)
             press_duration = (uint32_t)(ref_time - handle->press_started_at);
             handle->pending_press_duration = press_duration;
             handle->last_release_at = ref_time;
-            handle->long_press_reported =
-                (press_duration >= handle->config.long_press_time_ms) ? 1U : 0U;
+            if (press_duration >= handle->config.long_press_time_ms)
+            {
+                handle->long_press_reported = 1U;
+            }
 
             handle->pending_events |= BUTTON_EVENT_RELEASED;
 
@@ -354,6 +358,7 @@ void BUTTON_Process(BUTTON_Handle_t *handle, uint32_t ref_time)
             {
                 /* An invalid-duration press breaks the pending click sequence. */
                 handle->click_count = 0U;
+                handle->long_press_reported = 0U;
             }
         }
     }
