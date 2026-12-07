@@ -348,6 +348,13 @@ void BUTTON_Process(BUTTON_Handle_t *handle, uint32_t ref_time)
 
             handle->pending_events |= BUTTON_EVENT_RELEASED;
 
+            /* Make a valid short press available immediately on release. */
+            if ((press_duration >= handle->config.short_press_min_ms) &&
+                (press_duration <= handle->config.short_press_max_ms))
+            {
+                handle->pending_events |= BUTTON_EVENT_SHORT_PRESS_IMMEDIATE;
+            }
+
             if ((press_duration >= handle->config.short_press_min_ms) &&
                 ((press_duration <= handle->config.short_press_max_ms) ||
                  (handle->long_press_reported != 0U)))
