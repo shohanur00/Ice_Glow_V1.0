@@ -331,6 +331,7 @@ void BUTTON_Process(BUTTON_Handle_t *handle, uint32_t ref_time)
         if (handle->stable_state == BUTTON_STATE_PRESSED)
         {
             handle->press_started_at = ref_time;
+            handle->long_press_hold_reported = 0U;
             handle->pending_events |= BUTTON_EVENT_PRESSED;
         }
         else
@@ -367,6 +368,14 @@ void BUTTON_Process(BUTTON_Handle_t *handle, uint32_t ref_time)
     {
         handle->pending_press_duration =
             (uint32_t)(ref_time - handle->press_started_at);
+
+        /* Report long press as soon as the hold threshold is reached. */
+        if ((handle->pending_press_duration >= handle->config.long_press_time_ms) &&
+            (handle->long_press_hold_reported == 0U))
+        {
+            handle->pending_events |= BUTTON_EVENT_LONG_PRESS_HOLD;
+            handle->long_press_hold_reported = 1U;
+        }
     }
     else if ((handle->click_count != 0U) &&
              ((uint32_t)(ref_time - handle->last_release_at) >=
