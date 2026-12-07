@@ -59,7 +59,7 @@
 
 /* LED intensity control button */
 #define INTENSITY_BUTTON_PORT               GPIOA
-#define INTENSITY_BUTTON_PIN                13U
+#define INTENSITY_BUTTON_PIN                5U
 
 
 #endif /* BOARD_FIRMWARE_H */
