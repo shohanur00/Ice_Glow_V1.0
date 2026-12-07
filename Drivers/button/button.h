@@ -172,4 +172,24 @@ typedef enum
     BUTTON_TRIGGER_RELEASED
 } BUTTON_Trigger_t;
 
+
+/*
+ * Simple logical-button API.
+ * Call BUTTON_InitAll() after GPIO_Init(), then call BUTTON_ProcessAll()
+ * periodically. BUTTON_Check() and BUTTON_CheckDouble() are read-and-clear.
+ */
+typedef enum
+{
+    BUTTON_MODE = 0U,
+    BUTTON_INTENSITY,
+    BUTTON_ID_COUNT
+} BUTTON_Id_t;
+
+uint8_t BUTTON_InitAll(uint32_t ref_time);
+void BUTTON_ProcessAll(uint32_t ref_time);
+uint8_t BUTTON_Check(BUTTON_Id_t button, BUTTON_Event_t event);
+uint8_t BUTTON_CheckDouble(BUTTON_Id_t button_a,
+                           BUTTON_Id_t button_b,
+                           BUTTON_Event_t event);
+
 #endif /* BUTTON_H */
