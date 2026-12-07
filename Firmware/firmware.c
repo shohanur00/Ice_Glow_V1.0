@@ -22,7 +22,7 @@ static uint32_t animation_last_update = 0U;
 static uint16_t animation_step = 0U;
 static uint32_t random_state = 0x6D2B79F5UL;
 
-/* LED brightness is changed in 5% steps by the intensity button. */
+/* LED brightness is changed in 10% steps, with a final 5% level. */
 static uint8_t brightness_percent = 100U;
 
 
@@ -62,7 +62,7 @@ static void LED_SetBrightnessPercent(uint8_t percent)
     WS2812_Show();
 }
 
-/* 100% -> 95% -> 90% -> ... -> 5% -> 100%. */
+/* 100% -> 90% -> 80% -> ... -> 10% -> 5% -> 100%. */
 static void LED_NextIntensity(void)
 {
     if (led_is_on == 0U)
@@ -74,9 +74,13 @@ static void LED_NextIntensity(void)
     {
         LED_SetBrightnessPercent(100U);
     }
+    else if (brightness_percent <= 10U)
+    {
+        LED_SetBrightnessPercent(5U);
+    }
     else
     {
-        LED_SetBrightnessPercent((uint8_t)(brightness_percent - 5U));
+        LED_SetBrightnessPercent((uint8_t)(brightness_percent - 10U));
     }
 }
 
@@ -312,7 +316,7 @@ void Firmware_Loop(void)
     /* Consume the release-classified long event; hold action already happened. */
     (void)BUTTON_Check(BUTTON_MODE, BUTTON_EVENT_LONG_PRESS);
 
-    /* Intensity: each short press reduces brightness by 5%; 5% wraps to 100%. */
+    /* Intensity: brightness decreases by 10% to 10%, then 5%, then wraps to 100%. */
     if (BUTTON_Check(BUTTON_INTENSITY, BUTTON_EVENT_SHORT_PRESS_IMMEDIATE) != 0U)
     {
         LED_NextIntensity();
