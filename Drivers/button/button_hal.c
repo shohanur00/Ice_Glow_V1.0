@@ -15,10 +15,21 @@ void BUTTON_HAL_Init(void)
      */
 }
 
-BUTTON_HAL_State_t BUTTON_HAL_Read(void)
+BUTTON_HAL_State_t BUTTON_HAL_Read(BUTTON_HAL_Id_t button)
 {
-    /* Board configuration: GPIO_BUTTON is active-low with pull-up. */
-    return (GPIO_Read(GPIO_BUTTON) == GPIO_LOW)
+    static const GPIO_Name_t button_gpio_map[BUTTON_HAL_ID_COUNT] =
+    {
+        [BUTTON_HAL_MODE]      = GPIO_BUTTON,
+        [BUTTON_HAL_INTENSITY] = GPIO_INTENSITY_BUTTON
+    };
+
+    if (button >= BUTTON_HAL_ID_COUNT)
+    {
+        return BUTTON_HAL_RELEASED;
+    }
+
+    /* Board buttons are active-low with pull-up configuration. */
+    return (GPIO_Read(button_gpio_map[button]) == GPIO_LOW)
            ? BUTTON_HAL_PRESSED
            : BUTTON_HAL_RELEASED;
 }
