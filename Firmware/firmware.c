@@ -22,6 +22,10 @@ static uint32_t animation_last_update = 0U;
 static uint16_t animation_step = 0U;
 static uint32_t random_state = 0x6D2B79F5UL;
 
+/* LED brightness is changed in 10% steps, with a final 5% level. */
+static uint8_t brightness_percent = 100U;
+
+
 static const uint8_t colors[ICE_GLOW_COLOR_COUNT][3] =
 {
     {255U, 183U,   0U},
@@ -45,7 +49,39 @@ static void LED_TurnOn(void)
     led_is_on = 1U;
     selected_mode = 0U;
     animation_step = 0U;
+    brightness_percent = 100U;
+    WS2812_SetBrightness(255U);
     LED_SetAll(255U, 255U, 255U);
+}
+
+/* Apply a new brightness level to the currently displayed WS2812 frame. */
+static void LED_SetBrightnessPercent(uint8_t percent)
+{
+    brightness_percent = percent;
+    WS2812_SetBrightness((uint8_t)(((uint16_t)percent * 255U) / 100U));
+    WS2812_Show();
+}
+
+/* 100% -> 90% -> 80% -> ... -> 10% -> 5% -> 100%. */
+static void LED_NextIntensity(void)
+{
+    if (led_is_on == 0U)
+    {
+        return;
+    }
+
+    if (brightness_percent <= 5U)
+    {
+        LED_SetBrightnessPercent(100U);
+    }
+    else if (brightness_percent <= 10U)
+    {
+        LED_SetBrightnessPercent(5U);
+    }
+    else
+    {
+        LED_SetBrightnessPercent((uint8_t)(brightness_percent - 10U));
+    }
 }
 
 static void LED_TurnOff(void)
@@ -240,11 +276,13 @@ void Firmware_Setup(void)
     GPIO_Init();
     TimeCore_Init();
     WS2812_Init();
-    BUTTON_Init();
+    WS2812_SetBrightness(255U);
+    BUTTON_InitAll(TimeCore_GetTick());
 
     led_is_on = 0U;
     selected_mode = 0U;
     animation_step = 0U;
+    brightness_percent = 100U;
 }
 
 void Firmware_Loop(void)
@@ -253,9 +291,10 @@ void Firmware_Loop(void)
 
     TimeCore_MainLoop();
     now = TimeCore_GetTick();
-    BUTTON_Scan(now);
+    BUTTON_ProcessAll(now);
 
-    if (BUTTON_Long_Pressed())
+    /* Mode: toggle LED immediately when the 3-second hold threshold is reached. */
+    if (BUTTON_Check(BUTTON_MODE, BUTTON_EVENT_LONG_PRESS_HOLD) != 0U)
     {
         if (led_is_on == 0U)
         {
@@ -266,13 +305,25 @@ void Firmware_Loop(void)
             LED_TurnOff();
         }
     }
-    else if (BUTTON_Short_Pressed())
+    else if (BUTTON_Check(BUTTON_MODE, BUTTON_EVENT_SHORT_PRESS) != 0U)
     {
         if (led_is_on != 0U)
         {
             LED_NextMode(now);
         }
     }
+
+    /* Consume the release-classified long event; hold action already happened. */
+    (void)BUTTON_Check(BUTTON_MODE, BUTTON_EVENT_LONG_PRESS);
+
+    /* Intensity: brightness decreases by 10% to 10%, then 5%, then wraps to 100%. */
+    if (BUTTON_Check(BUTTON_INTENSITY, BUTTON_EVENT_SHORT_PRESS_IMMEDIATE) != 0U)
+    {
+        LED_NextIntensity();
+    }
+
+    /* Consume the delayed single-click classification; intensity was updated already. */
+    (void)BUTTON_Check(BUTTON_INTENSITY, BUTTON_EVENT_SHORT_PRESS);
 
     if ((led_is_on != 0U) && (selected_mode >= ICE_GLOW_FIRST_ANIM_MODE))
     {

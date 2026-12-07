@@ -17,6 +17,13 @@ typedef enum
     BUTTON_HAL_PRESSED  = 1U
 } BUTTON_HAL_State_t;
 
+typedef enum
+{
+    BUTTON_HAL_MODE = 0U,
+    BUTTON_HAL_INTENSITY,
+    BUTTON_HAL_ID_COUNT
+} BUTTON_HAL_Id_t;
+
 /**
  * @brief Initialize the button hardware interface.
  *
@@ -26,7 +33,7 @@ typedef enum
 void BUTTON_HAL_Init(void);
 
 /** @brief Return the logical button state, independent of pin polarity. */
-BUTTON_HAL_State_t BUTTON_HAL_Read(void);
+BUTTON_HAL_State_t BUTTON_HAL_Read(BUTTON_HAL_Id_t button);
 
 /**
  * @brief Release resources owned by this HAL.
