@@ -284,6 +284,7 @@ uint8_t BUTTON_InitInstance(BUTTON_Handle_t *handle,
     handle->pending_events = BUTTON_EVENT_NONE;
     handle->click_count = 0U;
     handle->long_press_reported = 0U;
+    handle->long_press_hold_reported = 0U;
     handle->initialized = 1U;
 
     return 1U;
@@ -302,6 +303,7 @@ void BUTTON_DeinitInstance(BUTTON_Handle_t *handle)
     handle->pending_events = BUTTON_EVENT_NONE;
     handle->click_count = 0U;
     handle->long_press_reported = 0U;
+    handle->long_press_hold_reported = 0U;
 }
 
 void BUTTON_Process(BUTTON_Handle_t *handle, uint32_t ref_time)
