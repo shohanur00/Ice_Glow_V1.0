@@ -225,3 +225,215 @@ uint16_t BUTTON_Long_Press_Counter_Get(void)
 {
     return Button.long_press_counter;
 }
+
+/* ============================================================================
+ * Instance-based multi-button implementation
+ * ============================================================================
+ *
+ * Each handle owns its debounce state, press timing, and pending events.
+ * The application supplies the GPIO read callback through BUTTON_Config_t.
+ */
+
+static uint32_t BUTTON_GetConfigTime(uint32_t configured,
+                                     uint32_t default_value)
+{
+    return (configured == 0U) ? default_value : configured;
+}
+
+uint8_t BUTTON_InitInstance(BUTTON_Handle_t *handle,
+                            const BUTTON_Config_t *config,
+                            uint32_t ref_time)
+{
+    BUTTON_State_t initial_state;
+
+    if ((handle == NULL) || (config == NULL) || (config->read == NULL))
+    {
+        return 0U;
+    }
+
+    handle->config = *config;
+    handle->config.debounce_time_ms =
+        BUTTON_GetConfigTime(config->debounce_time_ms, BUTTON_DEBOUNCE_TIME);
+    handle->config.short_press_min_ms =
+        BUTTON_GetConfigTime(config->short_press_min_ms, BUTTON_SHORT_PRESS_TIME_MIN);
+    handle->config.short_press_max_ms =
+        BUTTON_GetConfigTime(config->short_press_max_ms, BUTTON_SHORT_PRESS_TIME_MAX);
+    handle->config.long_press_time_ms =
+        BUTTON_GetConfigTime(config->long_press_time_ms, BUTTON_LONG_PRESS_TIME);
+    handle->config.multi_click_timeout_ms =
+        BUTTON_GetConfigTime(config->multi_click_timeout_ms, BUTTON_MULTI_CLICK_TIMEOUT);
+
+    if ((handle->config.short_press_min_ms > handle->config.short_press_max_ms) ||
+        (handle->config.long_press_time_ms == 0U) ||
+        (handle->config.multi_click_timeout_ms == 0U))
+    {
+        handle->initialized = 0U;
+        return 0U;
+    }
+
+    initial_state = handle->config.read(handle->config.context);
+
+    handle->raw_state = initial_state;
+    handle->stable_state = initial_state;
+    handle->raw_state_since = ref_time;
+    handle->press_started_at = ref_time;
+    handle->last_release_at = ref_time;
+    handle->pending_press_duration = 0U;
+    handle->pending_events = BUTTON_EVENT_NONE;
+    handle->click_count = 0U;
+    handle->long_press_reported = 0U;
+    handle->initialized = 1U;
+
+    return 1U;
+}
+
+void BUTTON_DeinitInstance(BUTTON_Handle_t *handle)
+{
+    if (handle == NULL)
+    {
+        return;
+    }
+
+    handle->initialized = 0U;
+    handle->stable_state = BUTTON_STATE_RELEASED;
+    handle->raw_state = BUTTON_STATE_RELEASED;
+    handle->pending_events = BUTTON_EVENT_NONE;
+    handle->click_count = 0U;
+    handle->long_press_reported = 0U;
+}
+
+void BUTTON_Process(BUTTON_Handle_t *handle, uint32_t ref_time)
+{
+    BUTTON_State_t raw_state;
+    uint32_t press_duration;
+
+    if ((handle == NULL) || (handle->initialized == 0U))
+    {
+        return;
+    }
+
+    raw_state = handle->config.read(handle->config.context);
+
+    if (raw_state != handle->raw_state)
+    {
+        handle->raw_state = raw_state;
+        handle->raw_state_since = ref_time;
+    }
+
+    if ((handle->raw_state != handle->stable_state) &&
+        ((uint32_t)(ref_time - handle->raw_state_since) >=
+         handle->config.debounce_time_ms))
+    {
+        handle->stable_state = handle->raw_state;
+
+        if (handle->stable_state == BUTTON_STATE_PRESSED)
+        {
+            handle->press_started_at = ref_time;
+            handle->pending_events |= BUTTON_EVENT_PRESSED;
+        }
+        else
+        {
+            press_duration = (uint32_t)(ref_time - handle->press_started_at);
+            handle->pending_press_duration = press_duration;
+            handle->last_release_at = ref_time;
+            handle->long_press_reported =
+                (press_duration >= handle->config.long_press_time_ms) ? 1U : 0U;
+
+            handle->pending_events |= BUTTON_EVENT_RELEASED;
+
+            if ((press_duration >= handle->config.short_press_min_ms) &&
+                ((press_duration <= handle->config.short_press_max_ms) ||
+                 (handle->long_press_reported != 0U)))
+            {
+                if (handle->click_count < 3U)
+                {
+                    handle->click_count++;
+                }
+            }
+            else
+            {
+                /* An invalid-duration press breaks the pending click sequence. */
+                handle->click_count = 0U;
+            }
+        }
+    }
+
+    if (handle->stable_state == BUTTON_STATE_PRESSED)
+    {
+        handle->pending_press_duration =
+            (uint32_t)(ref_time - handle->press_started_at);
+    }
+    else if ((handle->click_count != 0U) &&
+             ((uint32_t)(ref_time - handle->last_release_at) >=
+              handle->config.multi_click_timeout_ms))
+    {
+        if (handle->long_press_reported != 0U)
+        {
+            if (handle->click_count == 1U)
+            {
+                handle->pending_events |= BUTTON_EVENT_LONG_PRESS;
+            }
+            else if (handle->click_count == 2U)
+            {
+                handle->pending_events |= BUTTON_EVENT_DOUBLE_LONG_PRESS;
+            }
+            else
+            {
+                handle->pending_events |= BUTTON_EVENT_TRIPLE_LONG_PRESS;
+            }
+        }
+        else
+        {
+            if (handle->click_count == 1U)
+            {
+                handle->pending_events |= BUTTON_EVENT_SHORT_PRESS;
+            }
+            else if (handle->click_count == 2U)
+            {
+                handle->pending_events |= BUTTON_EVENT_DOUBLE_SHORT_PRESS;
+            }
+            else
+            {
+                handle->pending_events |= BUTTON_EVENT_TRIPLE_SHORT_PRESS;
+            }
+        }
+
+        handle->click_count = 0U;
+        handle->long_press_reported = 0U;
+    }
+}
+
+uint16_t BUTTON_GetEvents(BUTTON_Handle_t *handle)
+{
+    uint16_t events;
+
+    if ((handle == NULL) || (handle->initialized == 0U))
+    {
+        return BUTTON_EVENT_NONE;
+    }
+
+    events = handle->pending_events;
+    handle->pending_events = BUTTON_EVENT_NONE;
+
+    return events;
+}
+
+BUTTON_State_t BUTTON_GetState(const BUTTON_Handle_t *handle)
+{
+    if ((handle == NULL) || (handle->initialized == 0U))
+    {
+        return BUTTON_STATE_RELEASED;
+    }
+
+    return handle->stable_state;
+}
+
+uint32_t BUTTON_GetPressDuration(const BUTTON_Handle_t *handle)
+{
+    if ((handle == NULL) || (handle->initialized == 0U))
+    {
+        return 0U;
+    }
+
+    return handle->pending_press_duration;
+}
