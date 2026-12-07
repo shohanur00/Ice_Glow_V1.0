@@ -541,7 +541,11 @@ void BUTTON_ProcessAll(uint32_t ref_time)
             }
             else if ((ButtonDoubleOverlap[i][j] != 0U) &&
                      (BUTTON_GetState(&ButtonInstances[i]) == BUTTON_STATE_RELEASED) &&
-                     (BUTTON_GetState(&ButtonInstances[j]) == BUTTON_STATE_RELEASED))
+                     (BUTTON_GetState(&ButtonInstances[j]) == BUTTON_STATE_RELEASED) &&
+                     ((uint32_t)(ref_time - ButtonInstances[i].last_release_at) >=
+                      ButtonInstances[i].config.multi_click_timeout_ms) &&
+                     ((uint32_t)(ref_time - ButtonInstances[j].last_release_at) >=
+                      ButtonInstances[j].config.multi_click_timeout_ms))
             {
                 const uint16_t click_events =
                     BUTTON_EVENT_SHORT_PRESS |
