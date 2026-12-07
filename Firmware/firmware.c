@@ -22,6 +22,10 @@ static uint32_t animation_last_update = 0U;
 static uint16_t animation_step = 0U;
 static uint32_t random_state = 0x6D2B79F5UL;
 
+/* Temporary GPIO button test using GPIO_LED as a visual indicator. */
+static uint32_t button_test_last_toggle = 0U;
+static uint8_t button_test_led_state = 0U;
+
 
 static const uint8_t colors[ICE_GLOW_COLOR_COUNT][3] =
 {
@@ -240,7 +244,6 @@ void Firmware_Setup(void)
     SystemClock_Init();
     GPIO_Init();
     TimeCore_Init();
-    WS2812_Init();
     BUTTON_InitAll(TimeCore_GetTick());
 
     led_is_on = 0U;
@@ -251,32 +254,42 @@ void Firmware_Setup(void)
 void Firmware_Loop(void)
 {
     uint32_t now;
+    uint32_t blink_period;
+    uint8_t mode_pressed;
+    uint8_t intensity_pressed;
 
     TimeCore_MainLoop();
     now = TimeCore_GetTick();
-    BUTTON_ProcessAll(now);
 
-    if (BUTTON_Check(BUTTON_MODE, BUTTON_EVENT_LONG_PRESS))
+    mode_pressed = (GPIO_Read(GPIO_BUTTON) == GPIO_LOW) ? 1U : 0U;
+    intensity_pressed = (GPIO_Read(GPIO_INTENSITY_BUTTON) == GPIO_LOW) ? 1U : 0U;
+
+    /* GPIO_LED blink rate identifies which physical button input is active. */
+    if ((mode_pressed != 0U) && (intensity_pressed != 0U))
     {
-        if (led_is_on == 0U)
-        {
-            LED_TurnOn();
-        }
-        else
-        {
-            LED_TurnOff();
-        }
+        blink_period = 100U;
     }
-    else if (BUTTON_Check(BUTTON_MODE, BUTTON_EVENT_SHORT_PRESS))
+    else if (mode_pressed != 0U)
     {
-        if (led_is_on != 0U)
-        {
-            LED_NextMode(now);
-        }
+        blink_period = 250U;
+    }
+    else if (intensity_pressed != 0U)
+    {
+        blink_period = 700U;
+    }
+    else
+    {
+        button_test_led_state = 0U;
+        GPIO_Write(GPIO_LED, GPIO_LOW);
+        button_test_last_toggle = now;
+        return;
     }
 
-    if ((led_is_on != 0U) && (selected_mode >= ICE_GLOW_FIRST_ANIM_MODE))
+    if ((uint32_t)(now - button_test_last_toggle) >= blink_period)
     {
-        LED_Animation_Update(now);
+        button_test_last_toggle = now;
+        button_test_led_state ^= 1U;
+        GPIO_Write(GPIO_LED,
+                   (button_test_led_state != 0U) ? GPIO_HIGH : GPIO_LOW);
     }
 }
