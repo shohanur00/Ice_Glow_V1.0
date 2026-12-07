@@ -1,6 +1,5 @@
 #include "button.h"
 #include "button_hal.h"
-#include "gpio.h"
 
 #include <stddef.h>
 
@@ -32,7 +31,7 @@ static BUTTON_Control_t Button;
 /* Hardware polarity and GPIO access are isolated in the HAL. */
 static uint8_t BUTTON_ReadRawState(void)
 {
-    return (BUTTON_HAL_Read() == BUTTON_HAL_PRESSED)
+    return (BUTTON_HAL_Read(BUTTON_HAL_MODE) == BUTTON_HAL_PRESSED)
            ? BUTTON_STATE_PRESSED
            : BUTTON_STATE_RELEASED;
 }
@@ -453,10 +452,10 @@ uint32_t BUTTON_GetPressDuration(const BUTTON_Handle_t *handle)
  * remain private to this driver.
  */
 
-static GPIO_Name_t ButtonGpioMap[BUTTON_ID_COUNT] =
+static const BUTTON_HAL_Id_t ButtonHalMap[BUTTON_ID_COUNT] =
 {
-    [BUTTON_MODE]      = GPIO_BUTTON,
-    [BUTTON_INTENSITY] = GPIO_INTENSITY_BUTTON
+    [BUTTON_MODE]      = BUTTON_HAL_MODE,
+    [BUTTON_INTENSITY] = BUTTON_HAL_INTENSITY
 };
 
 static BUTTON_Handle_t ButtonInstances[BUTTON_ID_COUNT];
@@ -466,9 +465,9 @@ static uint8_t ButtonDoubleOverlap[BUTTON_ID_COUNT][BUTTON_ID_COUNT];
 
 static BUTTON_State_t BUTTON_ReadGpio(void *context)
 {
-    GPIO_Name_t gpio = *(GPIO_Name_t *)context;
+    BUTTON_HAL_Id_t button = *(const BUTTON_HAL_Id_t *)context;
 
-    return (GPIO_Read(gpio) == GPIO_LOW)
+    return (BUTTON_HAL_Read(button) == BUTTON_HAL_PRESSED)
            ? BUTTON_STATE_PRESSED
            : BUTTON_STATE_RELEASED;
 }
@@ -490,7 +489,7 @@ uint8_t BUTTON_InitAll(uint32_t ref_time)
 
     for (i = 0U; i < BUTTON_ID_COUNT; i++)
     {
-        config.context = &ButtonGpioMap[i];
+        config.context = (void *)&ButtonHalMap[i];
 
         if (BUTTON_InitInstance(&ButtonInstances[i], &config, ref_time) == 0U)
         {
