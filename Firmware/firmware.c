@@ -240,7 +240,7 @@ void Firmware_Setup(void)
     GPIO_Init();
     TimeCore_Init();
     WS2812_Init();
-    BUTTON_Init();
+    BUTTON_InitAll(TimeCore_GetTick());
 
     led_is_on = 0U;
     selected_mode = 0U;
@@ -253,9 +253,9 @@ void Firmware_Loop(void)
 
     TimeCore_MainLoop();
     now = TimeCore_GetTick();
-    BUTTON_Scan(now);
+    BUTTON_ProcessAll(now);
 
-    if (BUTTON_Long_Pressed())
+    if (BUTTON_Check(BUTTON_MODE, BUTTON_EVENT_LONG_PRESS))
     {
         if (led_is_on == 0U)
         {
@@ -266,7 +266,7 @@ void Firmware_Loop(void)
             LED_TurnOff();
         }
     }
-    else if (BUTTON_Short_Pressed())
+    else if (BUTTON_Check(BUTTON_MODE, BUTTON_EVENT_SHORT_PRESS))
     {
         if (led_is_on != 0U)
         {
