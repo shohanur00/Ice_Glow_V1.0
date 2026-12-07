@@ -7,7 +7,6 @@
 #include "timecore/timecore.h"
 #include "ws2812/ws2812.h"
 #include "button/button.h"
-#include "logger.h"
 
 #define ICE_GLOW_COLOR_COUNT       (8U)
 #define ICE_GLOW_ANIMATION_COUNT   (5U)
@@ -23,9 +22,6 @@ static uint32_t animation_last_update = 0U;
 static uint16_t animation_step = 0U;
 static uint32_t random_state = 0x6D2B79F5UL;
 
-/* Previous raw GPIO states used to report only input transitions. */
-static uint8_t button_mode_raw_last = 0xFFU;
-static uint8_t button_intensity_raw_last = 0xFFU;
 
 static const uint8_t colors[ICE_GLOW_COLOR_COUNT][3] =
 {
@@ -243,7 +239,6 @@ void Firmware_Setup(void)
 {
     SystemClock_Init();
     GPIO_Init();
-    LOG_Init();
     TimeCore_Init();
     WS2812_Init();
     BUTTON_InitAll(TimeCore_GetTick());
@@ -259,26 +254,6 @@ void Firmware_Loop(void)
 
     TimeCore_MainLoop();
     now = TimeCore_GetTick();
-    LOG_MainLoop(now);
-
-    /* Temporary GPIO diagnostic: idle should be HIGH, pressed should be LOW. */
-    {
-        uint8_t mode_raw = (uint8_t)GPIO_Read(GPIO_BUTTON);
-        uint8_t intensity_raw = (uint8_t)GPIO_Read(GPIO_INTENSITY_BUTTON);
-
-        if ((mode_raw != button_mode_raw_last) ||
-            (intensity_raw != button_intensity_raw_last))
-        {
-            LOG_INFO(LOG_MODULE_SYSTEM,
-                     "BUTTON GPIO: MODE=%u INTENSITY=%u",
-                     (unsigned int)mode_raw,
-                     (unsigned int)intensity_raw);
-
-            button_mode_raw_last = mode_raw;
-            button_intensity_raw_last = intensity_raw;
-        }
-    }
-
     BUTTON_ProcessAll(now);
 
     if (BUTTON_Check(BUTTON_MODE, BUTTON_EVENT_LONG_PRESS))
