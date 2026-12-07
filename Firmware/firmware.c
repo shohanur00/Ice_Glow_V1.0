@@ -22,9 +22,8 @@ static uint32_t animation_last_update = 0U;
 static uint16_t animation_step = 0U;
 static uint32_t random_state = 0x6D2B79F5UL;
 
-/* Temporary GPIO button test using GPIO_LED as a visual indicator. */
-static uint32_t button_test_last_toggle = 0U;
-static uint8_t button_test_led_state = 0U;
+/* LED brightness is changed in 10% steps by the intensity button. */
+static uint8_t brightness_percent = 100U;
 
 
 static const uint8_t colors[ICE_GLOW_COLOR_COUNT][3] =
@@ -50,7 +49,35 @@ static void LED_TurnOn(void)
     led_is_on = 1U;
     selected_mode = 0U;
     animation_step = 0U;
+    brightness_percent = 100U;
+    WS2812_SetBrightness(255U);
     LED_SetAll(255U, 255U, 255U);
+}
+
+/* Apply a new brightness level to the currently displayed WS2812 frame. */
+static void LED_SetBrightnessPercent(uint8_t percent)
+{
+    brightness_percent = percent;
+    WS2812_SetBrightness((uint8_t)(((uint16_t)percent * 255U) / 100U));
+    WS2812_Show();
+}
+
+/* 100% -> 90% -> ... -> 10% -> 100%. */
+static void LED_NextIntensity(void)
+{
+    if (led_is_on == 0U)
+    {
+        return;
+    }
+
+    if (brightness_percent <= 10U)
+    {
+        LED_SetBrightnessPercent(100U);
+    }
+    else
+    {
+        LED_SetBrightnessPercent((uint8_t)(brightness_percent - 10U));
+    }
 }
 
 static void LED_TurnOff(void)
@@ -244,52 +271,52 @@ void Firmware_Setup(void)
     SystemClock_Init();
     GPIO_Init();
     TimeCore_Init();
+    WS2812_Init();
+    WS2812_SetBrightness(255U);
     BUTTON_InitAll(TimeCore_GetTick());
 
     led_is_on = 0U;
     selected_mode = 0U;
     animation_step = 0U;
+    brightness_percent = 100U;
 }
 
 void Firmware_Loop(void)
 {
     uint32_t now;
-    uint32_t blink_period;
-    uint8_t mode_pressed;
-    uint8_t intensity_pressed;
 
     TimeCore_MainLoop();
     now = TimeCore_GetTick();
+    BUTTON_ProcessAll(now);
 
-    mode_pressed = (GPIO_Read(GPIO_BUTTON) == GPIO_LOW) ? 1U : 0U;
-    intensity_pressed = (GPIO_Read(GPIO_INTENSITY_BUTTON) == GPIO_LOW) ? 1U : 0U;
-
-    /* GPIO_LED blink rate identifies which physical button input is active. */
-    if ((mode_pressed != 0U) && (intensity_pressed != 0U))
+    /* Mode: short press changes color/mode; 3-second press toggles LED. */
+    if (BUTTON_Check(BUTTON_MODE, BUTTON_EVENT_LONG_PRESS) != 0U)
     {
-        blink_period = 100U;
+        if (led_is_on == 0U)
+        {
+            LED_TurnOn();
+        }
+        else
+        {
+            LED_TurnOff();
+        }
     }
-    else if (mode_pressed != 0U)
+    else if (BUTTON_Check(BUTTON_MODE, BUTTON_EVENT_SHORT_PRESS) != 0U)
     {
-        blink_period = 250U;
-    }
-    else if (intensity_pressed != 0U)
-    {
-        blink_period = 700U;
-    }
-    else
-    {
-        button_test_led_state = 0U;
-        GPIO_Write(GPIO_LED, GPIO_LOW);
-        button_test_last_toggle = now;
-        return;
+        if (led_is_on != 0U)
+        {
+            LED_NextMode(now);
+        }
     }
 
-    if ((uint32_t)(now - button_test_last_toggle) >= blink_period)
+    /* Intensity: each short press reduces brightness by 10%; 10% wraps to 100%. */
+    if (BUTTON_Check(BUTTON_INTENSITY, BUTTON_EVENT_SHORT_PRESS) != 0U)
     {
-        button_test_last_toggle = now;
-        button_test_led_state ^= 1U;
-        GPIO_Write(GPIO_LED,
-                   (button_test_led_state != 0U) ? GPIO_HIGH : GPIO_LOW);
+        LED_NextIntensity();
+    }
+
+    if ((led_is_on != 0U) && (selected_mode >= ICE_GLOW_FIRST_ANIM_MODE))
+    {
+        LED_Animation_Update(now);
     }
 }
