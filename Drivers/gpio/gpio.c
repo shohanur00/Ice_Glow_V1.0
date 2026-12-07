@@ -50,6 +50,17 @@ static const GPIO_InitEntry_t gpio_init_table[] =
             .initial_state      = GPIO_HIGH,
         },
     },
+    {
+        .name   = GPIO_INTENSITY_BUTTON,
+        .config = {
+            .mode               = GPIO_MODE_INPUT,
+            .pull               = GPIO_PULL_UP,
+            .speed              = GPIO_SPEED_VERY_LOW,
+            .output_type        = GPIO_OUTPUT_PUSH_PULL,
+            .alternate_function = 0U,
+            .initial_state      = GPIO_HIGH,
+        },
+    },
 
     /* GPIO_MOTOR_*, GPIO_ADC_PHASE_* rows added once their
        electrical config (AF/speed for TIM+ADC pins) is fixed. */
@@ -60,6 +71,7 @@ static const GPIO_HAL_Pin_t gpio_map[GPIO_COUNT] =
 {
         [GPIO_LED] = { .port = LED_PORT, .pin = LED_PIN },
         [GPIO_BUTTON] = { .port = BUTTON_PORT, .pin = BUTTON_PIN },
+        [GPIO_INTENSITY_BUTTON] = { .port = INTENSITY_BUTTON_PORT, .pin = INTENSITY_BUTTON_PIN },
 };
 
 #pragma USER END
