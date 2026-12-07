@@ -99,31 +99,71 @@ typedef struct
     uint8_t long_press_reported;
 } BUTTON_Handle_t;
 
-/* Instance-based multi-button API. */
+/*
+ * Instance-based multi-button API.
+ * Each button requires its own BUTTON_Handle_t and BUTTON_Config_t.
+ */
 uint8_t BUTTON_InitInstance(BUTTON_Handle_t *handle,
                             const BUTTON_Config_t *config,
                             uint32_t ref_time);
 
 void BUTTON_DeinitInstance(BUTTON_Handle_t *handle);
 
-/** Process one button instance using a monotonic millisecond timestamp. */
+/**
+ * @brief Process one button instance using a monotonic millisecond timestamp.
+ * @param handle Button instance to process.
+ * @param ref_time Current time in milliseconds. Unsigned wraparound is safe.
+ */
 void BUTTON_Process(BUTTON_Handle_t *handle, uint32_t ref_time);
 
-/** Return all pending event flags and clear them (read-and-clear). */
+/**
+ * @brief Return all pending event flags and clear them (read-and-clear).
+ * @param handle Button instance.
+ */
 uint16_t BUTTON_GetEvents(BUTTON_Handle_t *handle);
 
-/** Return the debounced state of one button. */
+/** @brief Return the debounced state of one button. */
 BUTTON_State_t BUTTON_GetState(const BUTTON_Handle_t *handle);
 
-/** Return the current or most recently completed press duration in ms. */
+/** @brief Return the current or most recently completed press duration in ms. */
 uint32_t BUTTON_GetPressDuration(const BUTTON_Handle_t *handle);
 
 /*
  * Legacy single-button API.
  *
- * Kept temporarily so existing application code continues to compile while
- * the board HAL and implementation are migrated to the instance API.
+ * The driver uses the logical GPIO_BUTTON pin and millisecond reference time.
+ * BUTTON_Scan() must be called periodically. Alternatively,
+ * BUTTON_Scan_Mainloop_Service() may be called from a 1 ms service loop.
  */
+
+/* Module initialization and processing. */
+void BUTTON_Init(void);
+void BUTTON_Deinit(void);
+
+/**
+ * @brief Process button input using a monotonic millisecond timestamp.
+ * @param ref_time Current time in milliseconds. Unsigned wraparound is safe.
+ */
+void BUTTON_Scan(uint32_t ref_time);
+
+/**
+ * @brief Convenience service for a loop called at exactly 1 ms intervals.
+ */
+void BUTTON_Scan_Mainloop_Service(void);
+
+/* State and event APIs. Event getters are one-shot (read-and-clear). */
+uint8_t BUTTON_Result_Get(void);
+uint8_t BUTTON_Constant_Pressed(void);
+uint8_t BUTTON_Short_Pressed(void);
+uint8_t BUTTON_Long_Pressed(void);
+
+/* Diagnostics and counters. */
+uint32_t BUTTON_Press_Duration_Get(void);
+uint8_t BUTTON_Trigger_Method_Get(void);
+uint8_t BUTTON_Long_Press_Reg_Get(void);
+uint16_t BUTTON_Short_Press_Counter_Get(void);
+uint16_t BUTTON_Long_Press_Counter_Get(void);
+
 typedef enum
 {
     BUTTON_TRIGGER_NOT_PRESSED = 0U,
@@ -131,21 +171,5 @@ typedef enum
     BUTTON_TRIGGER_CONSTANT_PRESSED,
     BUTTON_TRIGGER_RELEASED
 } BUTTON_Trigger_t;
-
-void BUTTON_Init(void);
-void BUTTON_Deinit(void);
-void BUTTON_Scan(uint32_t ref_time);
-void BUTTON_Scan_Mainloop_Service(void);
-
-uint8_t BUTTON_Result_Get(void);
-uint8_t BUTTON_Constant_Pressed(void);
-uint8_t BUTTON_Short_Pressed(void);
-uint8_t BUTTON_Long_Pressed(void);
-
-uint32_t BUTTON_Press_Duration_Get(void);
-uint8_t BUTTON_Trigger_Method_Get(void);
-uint8_t BUTTON_Long_Press_Reg_Get(void);
-uint16_t BUTTON_Short_Press_Counter_Get(void);
-uint16_t BUTTON_Long_Press_Counter_Get(void);
 
 #endif /* BUTTON_H */
