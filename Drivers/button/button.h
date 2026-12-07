@@ -98,6 +98,7 @@ typedef struct
     uint8_t click_count;
     uint8_t initialized;
     uint8_t long_press_reported;
+    uint8_t long_press_hold_reported;
 } BUTTON_Handle_t;
 
 /*
