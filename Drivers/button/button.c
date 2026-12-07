@@ -1,5 +1,6 @@
 #include "button.h"
 #include "button_hal.h"
+#include "gpio.h"
 
 #include <stddef.h>
 
@@ -441,4 +442,174 @@ uint32_t BUTTON_GetPressDuration(const BUTTON_Handle_t *handle)
     }
 
     return handle->pending_press_duration;
+}
+
+
+/* ============================================================================
+ * Simple logical-button API
+ * ============================================================================
+ *
+ * The public API uses logical button IDs. GPIO access and per-button handles
+ * remain private to this driver.
+ */
+
+static const GPIO_Name_t ButtonGpioMap[BUTTON_ID_COUNT] =
+{
+    [BUTTON_MODE]      = GPIO_BUTTON,
+    [BUTTON_INTENSITY] = GPIO_INTENSITY_BUTTON
+};
+
+static BUTTON_Handle_t ButtonInstances[BUTTON_ID_COUNT];
+static uint16_t ButtonEventLatch[BUTTON_ID_COUNT];
+static uint16_t ButtonDoubleEventLatch[BUTTON_ID_COUNT][BUTTON_ID_COUNT];
+static uint8_t ButtonDoubleOverlap[BUTTON_ID_COUNT][BUTTON_ID_COUNT];
+
+static BUTTON_State_t BUTTON_ReadGpio(void *context)
+{
+    GPIO_Name_t gpio = (GPIO_Name_t)(uintptr_t)context;
+
+    return (GPIO_Read(gpio) == GPIO_LOW)
+           ? BUTTON_STATE_PRESSED
+           : BUTTON_STATE_RELEASED;
+}
+
+uint8_t BUTTON_InitAll(uint32_t ref_time)
+{
+    BUTTON_Config_t config =
+    {
+        .read                   = BUTTON_ReadGpio,
+        .context                = NULL,
+        .debounce_time_ms       = BUTTON_DEBOUNCE_TIME,
+        .short_press_min_ms     = BUTTON_SHORT_PRESS_TIME_MIN,
+        .short_press_max_ms     = BUTTON_SHORT_PRESS_TIME_MAX,
+        .long_press_time_ms     = BUTTON_LONG_PRESS_TIME,
+        .multi_click_timeout_ms = BUTTON_MULTI_CLICK_TIMEOUT
+    };
+
+    uint32_t i;
+
+    for (i = 0U; i < BUTTON_ID_COUNT; i++)
+    {
+        config.context = (void *)(uintptr_t)ButtonGpioMap[i];
+
+        if (BUTTON_InitInstance(&ButtonInstances[i], &config, ref_time) == 0U)
+        {
+            while (i > 0U)
+            {
+                i--;
+                BUTTON_DeinitInstance(&ButtonInstances[i]);
+            }
+            return 0U;
+        }
+
+        ButtonEventLatch[i] = BUTTON_EVENT_NONE;
+    }
+
+    for (i = 0U; i < BUTTON_ID_COUNT; i++)
+    {
+        uint32_t j;
+
+        for (j = 0U; j < BUTTON_ID_COUNT; j++)
+        {
+            ButtonDoubleEventLatch[i][j] = BUTTON_EVENT_NONE;
+            ButtonDoubleOverlap[i][j] = 0U;
+        }
+    }
+
+    return 1U;
+}
+
+void BUTTON_ProcessAll(uint32_t ref_time)
+{
+    uint32_t i;
+    uint32_t j;
+
+    for (i = 0U; i < BUTTON_ID_COUNT; i++)
+    {
+        BUTTON_Process(&ButtonInstances[i], ref_time);
+        ButtonEventLatch[i] |= BUTTON_GetEvents(&ButtonInstances[i]);
+    }
+
+    for (i = 0U; i < BUTTON_ID_COUNT; i++)
+    {
+        for (j = i + 1U; j < BUTTON_ID_COUNT; j++)
+        {
+            if ((BUTTON_GetState(&ButtonInstances[i]) == BUTTON_STATE_PRESSED) &&
+                (BUTTON_GetState(&ButtonInstances[j]) == BUTTON_STATE_PRESSED))
+            {
+                ButtonDoubleOverlap[i][j] = 1U;
+            }
+            else if ((ButtonDoubleOverlap[i][j] != 0U) &&
+                     (BUTTON_GetState(&ButtonInstances[i]) == BUTTON_STATE_RELEASED) &&
+                     (BUTTON_GetState(&ButtonInstances[j]) == BUTTON_STATE_RELEASED))
+            {
+                const uint16_t click_events =
+                    BUTTON_EVENT_SHORT_PRESS |
+                    BUTTON_EVENT_LONG_PRESS |
+                    BUTTON_EVENT_DOUBLE_SHORT_PRESS |
+                    BUTTON_EVENT_DOUBLE_LONG_PRESS |
+                    BUTTON_EVENT_TRIPLE_SHORT_PRESS |
+                    BUTTON_EVENT_TRIPLE_LONG_PRESS;
+
+                uint16_t common_events =
+                    (uint16_t)(ButtonEventLatch[i] & ButtonEventLatch[j] & click_events);
+
+                ButtonDoubleEventLatch[i][j] |= common_events;
+                ButtonDoubleOverlap[i][j] = 0U;
+            }
+        }
+    }
+}
+
+uint8_t BUTTON_Check(BUTTON_Id_t button, BUTTON_Event_t event)
+{
+    uint16_t event_mask = (uint16_t)event;
+
+    if ((button >= BUTTON_ID_COUNT) || (event_mask == BUTTON_EVENT_NONE))
+    {
+        return 0U;
+    }
+
+    if ((ButtonEventLatch[button] & event_mask) != 0U)
+    {
+        ButtonEventLatch[button] &= (uint16_t)(~event_mask);
+        return 1U;
+    }
+
+    return 0U;
+}
+
+uint8_t BUTTON_CheckDouble(BUTTON_Id_t button_a,
+                           BUTTON_Id_t button_b,
+                           BUTTON_Event_t event)
+{
+    uint16_t event_mask = (uint16_t)event;
+    uint32_t first = (uint32_t)button_a;
+    uint32_t second = (uint32_t)button_b;
+
+    if ((first >= BUTTON_ID_COUNT) ||
+        (second >= BUTTON_ID_COUNT) ||
+        (first == second) ||
+        (event_mask == BUTTON_EVENT_NONE))
+    {
+        return 0U;
+    }
+
+    if (first > second)
+    {
+        uint32_t temp = first;
+        first = second;
+        second = temp;
+    }
+
+    if ((ButtonDoubleEventLatch[first][second] & event_mask) != 0U)
+    {
+        ButtonDoubleEventLatch[first][second] &=
+            (uint16_t)(~event_mask);
+        ButtonEventLatch[first] &= (uint16_t)(~event_mask);
+        ButtonEventLatch[second] &= (uint16_t)(~event_mask);
+        return 1U;
+    }
+
+    return 0U;
 }
