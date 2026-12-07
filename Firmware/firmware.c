@@ -313,10 +313,13 @@ void Firmware_Loop(void)
     (void)BUTTON_Check(BUTTON_MODE, BUTTON_EVENT_LONG_PRESS);
 
     /* Intensity: each short press reduces brightness by 10%; 10% wraps to 100%. */
-    if (BUTTON_Check(BUTTON_INTENSITY, BUTTON_EVENT_SHORT_PRESS) != 0U)
+    if (BUTTON_Check(BUTTON_INTENSITY, BUTTON_EVENT_SHORT_PRESS_IMMEDIATE) != 0U)
     {
         LED_NextIntensity();
     }
+
+    /* Consume the delayed single-click classification; intensity was updated already. */
+    (void)BUTTON_Check(BUTTON_INTENSITY, BUTTON_EVENT_SHORT_PRESS);
 
     if ((led_is_on != 0U) && (selected_mode >= ICE_GLOW_FIRST_ANIM_MODE))
     {
