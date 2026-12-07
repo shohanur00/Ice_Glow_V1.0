@@ -453,7 +453,7 @@ uint32_t BUTTON_GetPressDuration(const BUTTON_Handle_t *handle)
  * remain private to this driver.
  */
 
-static const GPIO_Name_t ButtonGpioMap[BUTTON_ID_COUNT] =
+static GPIO_Name_t ButtonGpioMap[BUTTON_ID_COUNT] =
 {
     [BUTTON_MODE]      = GPIO_BUTTON,
     [BUTTON_INTENSITY] = GPIO_INTENSITY_BUTTON
@@ -466,7 +466,7 @@ static uint8_t ButtonDoubleOverlap[BUTTON_ID_COUNT][BUTTON_ID_COUNT];
 
 static BUTTON_State_t BUTTON_ReadGpio(void *context)
 {
-    GPIO_Name_t gpio = (GPIO_Name_t)(uintptr_t)context;
+    GPIO_Name_t gpio = *(GPIO_Name_t *)context;
 
     return (GPIO_Read(gpio) == GPIO_LOW)
            ? BUTTON_STATE_PRESSED
@@ -490,7 +490,7 @@ uint8_t BUTTON_InitAll(uint32_t ref_time)
 
     for (i = 0U; i < BUTTON_ID_COUNT; i++)
     {
-        config.context = (void *)(uintptr_t)ButtonGpioMap[i];
+        config.context = &ButtonGpioMap[i];
 
         if (BUTTON_InitInstance(&ButtonInstances[i], &config, ref_time) == 0U)
         {
