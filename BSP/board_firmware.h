@@ -57,5 +57,9 @@
 #define BUTTON_PORT                         GPIOA
 #define BUTTON_PIN                          2U
 
+/* LED intensity control button */
+#define INTENSITY_BUTTON_PORT               GPIOA
+#define INTENSITY_BUTTON_PIN                3U
+
 
 #endif /* BOARD_FIRMWARE_H */
