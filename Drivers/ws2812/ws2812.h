@@ -21,7 +21,7 @@
 #endif
 
 #ifndef WS2812_PIXEL_COUNT
-#define WS2812_PIXEL_COUNT      10U
+#define WS2812_PIXEL_COUNT      25U
 #endif
 
 /* Latch/reset time in microseconds (datasheet: > 50 us; longer is harmless) */
